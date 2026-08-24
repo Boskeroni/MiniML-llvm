@@ -1,12 +1,21 @@
 use std::{fs, sync::atomic::{AtomicUsize, Ordering}};
 
-use crate::ast::AstNode::{self, Number};
+use crate::ast::AstNode;
 static COUNT: AtomicUsize = AtomicUsize::new(1);
 
 pub fn output_llvm(filename: &str, tree: Vec<AstNode>) {
     let mut file = String::new();
 
-    let print_lines = print_lines(tree);
+    let mut lines = String::new();
+    for ast in tree {
+        lines.push_str(&handle_ast(ast));
+        // get the newest COUNT
+        COUNT.fetch_add(1, Ordering::SeqCst);
+        let c = COUNT.load(Ordering::SeqCst);
+
+        // make sure we print out whatever our last value is
+        lines.push_str(&format!("\n\t%{c} = call i32 (i8*, ...) @printf(i8* %1, i32 %{})", c-1));
+    }
 
     file.push_str(&format!("; ModuleId = 'miniml'
 source_filename = \"example.miniml\"
@@ -16,7 +25,7 @@ target triple = \"x86_64-pc-linux-gnu\"
 
 define i32 @main() {{
     %1 = getelementptr inbounds [4 x i8], [4 x i8]* @.str, i64 0, i64 0
-    {print_lines}
+    {lines}
     ret i32 0
 }}
 
@@ -26,21 +35,39 @@ declare i32 @printf(i8*, ...)
     fs::write(filename, file).unwrap();
 }
 
-fn print_lines(tree: Vec<AstNode>) -> String {
+// possibly return two strings, one for the main function and one for the header
+fn handle_ast(ast: AstNode) -> String {
     let mut s = String::new();
 
-    for number in tree {
-        let numbe;
-        if let Number(num) = number {
-            numbe = num;
-        } else {
-            panic!("");
+    // set the variable
+    use AstNode as A;
+    match ast {
+        A::Number(num) => {
+            COUNT.fetch_add(1, Ordering::SeqCst);
+            let c = COUNT.load(Ordering::SeqCst);
+
+            s.push_str(&format!("\n\t%{c} = add i32 {num}, 0"))
+        }
+        A::BinaryOpp(num1, num2, opp) => {
+            s.push_str(&handle_ast(*num1));
+            let num1_c = COUNT.load(Ordering::SeqCst);
+
+            s.push_str(&handle_ast(*num2));
+            let num2_c = COUNT.load(Ordering::SeqCst);
+
+            COUNT.fetch_add(1, Ordering::SeqCst);
+            let c = COUNT.load(Ordering::SeqCst);
+
+            use crate::ast::BinaryOppType as B;
+            let opp_str = match opp {
+                B::Add => "add",
+                B::Mul => "mul",
+                B::Sub => "sub",
+            };
+
+            s.push_str(&format!("\n\t%{c} = {opp_str} i32 %{num1_c}, %{num2_c}"));
         }
 
-        // get the newest COUNT
-        COUNT.fetch_add(1, Ordering::SeqCst);
-        let c = COUNT.load(Ordering::SeqCst);
-        s.push_str(&format!("\n\t%{c} = call i32 (i8*, ...) @printf(i8* %1, i32 {numbe})"));
     }
 
     return s;

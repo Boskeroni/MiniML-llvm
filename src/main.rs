@@ -1,4 +1,4 @@
-use std::{env, fs, println};
+use std::{env, fs};
 
 use crate::llvm_ir::output_llvm;
 

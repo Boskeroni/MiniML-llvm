@@ -1,14 +1,18 @@
 use core::panic;
-use std::println;
 
 use crate::lexer::Tokens;
+
+#[derive(Debug, Copy, Clone)]
+pub enum BinaryOppType {
+    Mul,
+    Add,
+    Sub
+}
 
 #[derive(Debug, Clone)]
 pub enum AstNode {
     Number(i64),
-    Add(Box<AstNode>, Box<AstNode>),
-    Minus(Box<AstNode>, Box<AstNode>),
-    Mul(Box<AstNode>, Box<AstNode>),
+    BinaryOpp(Box<AstNode>, Box<AstNode>, BinaryOppType)
 }
 
 pub fn ast(tokens: Vec<Tokens>) -> Vec<AstNode> {
@@ -24,45 +28,29 @@ pub fn ast(tokens: Vec<Tokens>) -> Vec<AstNode> {
         i += 1;
         match token {
             T::Number(e) => temp.push(A::Number(e)),
-            T::Mul => {
-                let prev = temp.pop().unwrap();
-                let next;
-                if let T::Number(e) = tokens[i] {
-                    next = e;
-                } else {
-                    panic!("multiplying by a non-number: {:?}", tokens[i]);
-                }
-
-                temp.push(A::Mul(Box::new(prev), Box::new(A::Number(next))));
-                i += 1;
-            }
-            T::Minus => {
-                let prev = temp.pop().unwrap();
-                let next;
-                if let T::Number(e) = tokens[i] {
-                    next = e;
-                } else {
-                    panic!("subtracting by a non-number");
-                }
-
-                temp.push(A::Minus(Box::new(prev), Box::new(A::Number(next))));
-                i += 1;
-            }
-            T::Plus => {
-                let prev = temp.pop().unwrap();
-                let next;
-                if let T::Number(e) = tokens[i] {
-                    next = e;
-                } else {
-                    panic!("adding by a non-number");
-                }
-
-                temp.push(A::Add(Box::new(prev), Box::new(A::Number(next))));
-                i += 1;
-            }
             T::SemiColon => {
                 assert_eq!(temp.len(), 1, "{temp:?}");
                 ast.push(temp[0].clone());
+            }
+            e => {
+                let prev = temp.pop().unwrap();
+                let next;
+                if let T::Number(e) = tokens[i] {
+                    next = e;
+                } else {
+                    panic!("binary operation by a non-number: {:?}", tokens[i]);
+                }
+
+                use BinaryOppType as B;
+                let opp_type = match e {
+                    T::Minus => B::Sub,
+                    T::Mul => B::Mul,
+                    T::Plus => B::Add,
+                    _ => panic!("invalid"),
+                };
+
+                temp.push(A::BinaryOpp(Box::new(prev), Box::new(A::Number(next)), opp_type));
+                i += 1;
             }
         }
     }
