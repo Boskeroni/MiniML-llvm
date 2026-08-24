@@ -8,13 +8,19 @@ pub fn output_llvm(filename: &str, tree: Vec<AstNode>) {
 
     let mut lines = String::new();
     for ast in tree {
+        let print_line = !matches!(ast, AstNode::VariableAssign(_, _));
+
         lines.push_str(&handle_ast(ast));
         // get the newest COUNT
-        COUNT.fetch_add(1, Ordering::SeqCst);
-        let c = COUNT.load(Ordering::SeqCst);
 
-        // make sure we print out whatever our last value is
-        lines.push_str(&format!("\n\t%{c} = call i32 (i8*, ...) @printf(i8* %1, i32 %{})", c-1));
+        if print_line {
+            COUNT.fetch_add(1, Ordering::SeqCst);
+            let c = COUNT.load(Ordering::SeqCst);
+
+            // make sure we print out whatever our last value is
+            lines.push_str(&format!("\n\t%{c} = call i32 (i8*, ...) @printf(i8* %1, i32 %{})", c-1));
+        }
+
     }
 
     file.push_str(&format!("; ModuleId = 'miniml'
@@ -48,6 +54,12 @@ fn handle_ast(ast: AstNode) -> String {
 
             s.push_str(&format!("\n\t%{c} = add i32 {num}, 0"))
         }
+        A::Variable(name) => {
+            COUNT.fetch_add(1, Ordering::SeqCst);
+            let c = COUNT.load(Ordering::SeqCst);
+
+            s.push_str(&format!("\n\t%{c} = add i32 %{name}, 0"))         
+        }
         A::BinaryOpp(num1, num2, opp) => {
             s.push_str(&handle_ast(*num1));
             let num1_c = COUNT.load(Ordering::SeqCst);
@@ -67,7 +79,13 @@ fn handle_ast(ast: AstNode) -> String {
 
             s.push_str(&format!("\n\t%{c} = {opp_str} i32 %{num1_c}, %{num2_c}"));
         }
+        A::VariableAssign(name, num) => {
+            // this should be easy
+            s.push_str(&handle_ast(*num));
+            let num1_c = COUNT.load(Ordering::SeqCst);
 
+            s.push_str(&format!("\n\t%{name} = add i32 %{num1_c}, 0"));
+        }
     }
 
     return s;

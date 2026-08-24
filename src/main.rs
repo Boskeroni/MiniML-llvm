@@ -15,7 +15,6 @@ fn main() {
     let tokens = tokenizer::tokenize(file);
     let lexed = lexer::lexer(tokens);
     let ast = ast::ast(lexed);
-    println!("{ast:?}");
 
     output_llvm("learning.ll", ast);
 }

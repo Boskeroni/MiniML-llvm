@@ -1,12 +1,15 @@
 use core::panic;
 
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Clone)]
 pub enum Tokens {
     Number(i64),
     Plus,
     Minus,
     Mul,
     SemiColon,
+    Let,
+    Variable(String),
+    Equal,
 }
 
 pub fn lexer(tokens: Vec<String>) -> Vec<Tokens> {
@@ -24,6 +27,7 @@ pub fn lexer(tokens: Vec<String>) -> Vec<Tokens> {
             "+" => lexed_tokens.push(T::Plus),
             "-" => lexed_tokens.push(T::Minus),
             "*" => lexed_tokens.push(T::Mul),
+            "=" => lexed_tokens.push(T::Equal),
             ";;" => lexed_tokens.push(T::SemiColon),
             _ => skip = false,
         }
@@ -35,6 +39,12 @@ pub fn lexer(tokens: Vec<String>) -> Vec<Tokens> {
             let number = token.parse::<i64>().unwrap_or_else(|err| panic!("{err:?}"));
             lexed_tokens.push(T::Number(number));
             continue;
+        }
+
+        // this means it is a word
+        match token.as_str() {
+            "let" => lexed_tokens.push(T::Let),
+            _ => lexed_tokens.push(T::Variable(token))
         }
     }
 
