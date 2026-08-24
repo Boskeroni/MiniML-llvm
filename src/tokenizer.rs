@@ -12,6 +12,17 @@ pub fn tokenize(file: String) -> Vec<String> {
 
             continue;
         }
+        if c == ';' {
+            // check if this is the first or second
+            if temp == ";" {
+                tokens.push(";;".to_string());
+                temp.clear();
+                continue;
+            } else if !temp.is_empty() {
+                tokens.push(temp.clone());
+                temp.clear();
+            }
+        }
 
         temp.push(c);
     }
