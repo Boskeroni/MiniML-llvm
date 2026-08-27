@@ -61,11 +61,21 @@ fn handle_ast(ast: AstNode) -> String {
             s.push_str(&format!("\n\t%{c} = add i32 %{name}, 0"))         
         }
         A::BinaryOpp(num1, num2, opp) => {
-            s.push_str(&handle_ast(*num1));
-            let num1_c = COUNT.load(Ordering::SeqCst);
+            let param1_s;
+            if let A::Number(e) = *num1 {
+                param1_s = format!("{e}");
+            } else {
+                s.push_str(&handle_ast(*num1));
+                param1_s = format!("%{}", COUNT.load(Ordering::SeqCst));
+            }
 
-            s.push_str(&handle_ast(*num2));
-            let num2_c = COUNT.load(Ordering::SeqCst);
+            let param2_s;
+            if let A::Number(e) = *num2 {
+                param2_s = format!("{e}");
+            } else {
+                s.push_str(&handle_ast(*num2));
+                param2_s = format!("%{}", COUNT.load(Ordering::SeqCst));
+            }
 
             COUNT.fetch_add(1, Ordering::SeqCst);
             let c = COUNT.load(Ordering::SeqCst);
@@ -77,7 +87,7 @@ fn handle_ast(ast: AstNode) -> String {
                 B::Sub => "sub",
             };
 
-            s.push_str(&format!("\n\t%{c} = {opp_str} i32 %{num1_c}, %{num2_c}"));
+            s.push_str(&format!("\n\t%{c} = {opp_str} i32 {param1_s}, {param2_s}"));
         }
         A::VariableAssign(name, num) => {
             // this should be easy
@@ -85,6 +95,12 @@ fn handle_ast(ast: AstNode) -> String {
             let num1_c = COUNT.load(Ordering::SeqCst);
 
             s.push_str(&format!("\n\t%{name} = add i32 %{num1_c}, 0"));
+        }
+        A::Condition(_cond, _then, _other) => {
+
+        }
+        A::BinaryCond(_, _, _) => {
+            
         }
     }
 

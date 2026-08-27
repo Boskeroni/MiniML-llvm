@@ -9,7 +9,11 @@ pub enum Tokens {
     SemiColon,
     Let,
     Variable(String),
-    Equal,
+    Equals,
+    If,
+    Then,
+    Else,
+    Cond(String),
 }
 
 pub fn lexer(tokens: Vec<String>) -> Vec<Tokens> {
@@ -27,8 +31,12 @@ pub fn lexer(tokens: Vec<String>) -> Vec<Tokens> {
             "+" => lexed_tokens.push(T::Plus),
             "-" => lexed_tokens.push(T::Minus),
             "*" => lexed_tokens.push(T::Mul),
-            "=" => lexed_tokens.push(T::Equal),
+            "=" => lexed_tokens.push(T::Equals),
             ";;" => lexed_tokens.push(T::SemiColon),
+            "if" => lexed_tokens.push(T::If),
+            "then" => lexed_tokens.push(T::Then),
+            "else" => lexed_tokens.push(T::Else),
+            ">" | ">=" | "==" | "<" | "<=" | "!=" => lexed_tokens.push(T::Cond(token.clone())),
             _ => skip = false,
         }
         if skip { continue; }
