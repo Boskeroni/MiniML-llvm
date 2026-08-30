@@ -16,7 +16,5 @@ fn main() {
     let lexed = lexer::lexer(tokens);
     let ast = ast::ast(&mut lexed.into_iter().peekable());
 
-    println!("{ast:?}");
-
     output_llvm("learning.ll", ast);
 }

@@ -139,10 +139,6 @@ fn handle_ast(ast: AstNode) -> String {
             let else_block = handle_ast(*other);
             let final_else_c = COUNT.load(Ordering::SeqCst);
 
-            // make sure the same variable is final on both
-            COUNT.fetch_add(1, Ordering::SeqCst);
-            let base_c = COUNT.load(Ordering::SeqCst);
-
             COUNT.fetch_add(1, Ordering::SeqCst);
             let merge_c = COUNT.load(Ordering::SeqCst);
 
